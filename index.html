@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>考试倒计时</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(-45deg, #667eea, #764ba2, #f093fb, #f5576c);
+            background-size: 400% 400%;
+            animation: gradientShift 15s ease infinite;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 25px;
+            box-shadow: 0 25px 80px rgba(0, 0, 0, 0.25);
+            padding: 50px;
+            max-width: 520px;
+            width: 100%;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .container::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, transparent 50%);
+            border-radius: 50%;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 35px;
+            font-size: 32px;
+            font-weight: 700;
+            position: relative;
+            z-index: 1;
+        }
+
+        .input-group {
+            margin-bottom: 22px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 10px;
+            color: #555;
+            font-weight: 600;
+            font-size: 15px;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 15px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 17px;
+            transition: all 0.3s ease;
+            outline: none;
+            background: #fafafa;
+        }
+
+        .input-group input:focus {
+            border-color: #667eea;
+            background: white;
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+        }
+
+        .input-group input::placeholder {
+            color: #aaa;
+        }
+
+        button {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 19px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            z-index: 1;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 35px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(-1px);
+        }
+
+        .countdown-section {
+            display: none;
+            margin-top: 35px;
+            padding-top: 30px;
+            border-top: 2px dashed #eee;
+            position: relative;
+            z-index: 1;
+        }
+
+        .countdown-section.active {
+            display: block;
+        }
+
+        .exam-info {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .exam-info h2 {
+            color: #333;
+            font-size: 22px;
+            margin-bottom: 8px;
+        }
+
+        .exam-info p {
+            color: #888;
+            font-size: 15px;
+        }
+
+        .countdown-display {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .time-block {
+            text-align: center;
+            flex: 1;
+            min-width: 90px;
+        }
+
+        .time-value {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-size: 45px;
+            font-weight: 700;
+            padding: 20px 15px;
+            border-radius: 15px;
+            margin-bottom: 12px;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+            transition: all 0.3s ease;
+            display: inline-block;
+            min-width: 80px;
+        }
+
+        .time-value.warning {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            animation: pulse 1s ease-in-out infinite;
+        }
+
+        .time-value.danger {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a5a 100%);
+            animation: pulse 0.5s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .time-label {
+            color: #666;
+            font-size: 14px;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #eee;
+            border-radius: 4px;
+            margin-top: 30px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            border-radius: 4px;
+            transition: width 1s linear;
+        }
+
+        .progress-fill.warning {
+            background: linear-gradient(90deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .progress-fill.danger {
+            background: linear-gradient(90deg, #ff6b6b 0%, #ee5a5a 100%);
+        }
+
+        .progress-text {
+            text-align: center;
+            margin-top: 12px;
+            color: #888;
+            font-size: 14px;
+        }
+
+        .reset-btn {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%) !important;
+            margin-top: 25px;
+        }
+
+        .reset-btn:hover {
+            box-shadow: 0 15px 35px rgba(240, 147, 251, 0.4) !important;
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 30px 25px;
+            }
+
+            h1 {
+                font-size: 26px;
+            }
+
+            .time-value {
+                font-size: 32px;
+                padding: 15px 10px;
+                min-width: 60px;
+            }
+
+            .countdown-display {
+                gap: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📚 考试倒计时</h1>
+        
+        <div class="input-section">
+            <div class="input-group">
+                <label for="exam-name">考试名称</label>
+                <input type="text" id="exam-name" placeholder="例如：高考、期末考试">
+            </div>
+            
+            <div class="input-group">
+                <label for="exam-date">考试日期</label>
+                <input type="datetime-local" id="exam-date" min="2024-01-01T00:00">
+            </div>
+            
+            <button onclick="startCountdown()">开始倒计时</button>
+        </div>
+        
+        <div class="countdown-section" id="countdown-section">
+            <div class="exam-info">
+                <h2 id="exam-title"></h2>
+                <p id="exam-target-date"></p>
+            </div>
+            
+            <div class="countdown-display">
+                <div class="time-block">
+                    <div class="time-value" id="days">00</div>
+                    <div class="time-label">天</div>
+                </div>
+                <div class="time-block">
+                    <div class="time-value" id="hours">00</div>
+                    <div class="time-label">时</div>
+                </div>
+                <div class="time-block">
+                    <div class="time-value" id="minutes">00</div>
+                    <div class="time-label">分</div>
+                </div>
+                <div class="time-block">
+                    <div class="time-value" id="seconds">00</div>
+                    <div class="time-label">秒</div>
+                </div>
+            </div>
+            
+            <div class="progress-bar">
+                <div class="progress-fill" id="progress-fill"></div>
+            </div>
+            <div class="progress-text" id="progress-text"></div>
+            
+            <button class="reset-btn" onclick="resetCountdown()">重新设置</button>
+        </div>
+    </div>
+
+    <script>
+        let countdownInterval = null;
+        let targetDate = null;
+        let totalDuration = null;
+
+        function startCountdown() {
+            const examName = document.getElementById('exam-name').value || '未知考试';
+            const examDateStr = document.getElementById('exam-date').value;
+            
+            if (!examDateStr) {
+                alert('请选择考试日期和时间');
+                return;
+            }
+
+            targetDate = new Date(examDateStr).getTime();
+            const now = new Date().getTime();
+            
+            if (targetDate <= now) {
+                alert('请选择一个未来的日期');
+                return;
+            }
+
+            totalDuration = targetDate - now;
+            
+            document.getElementById('exam-title').textContent = examName;
+            document.getElementById('exam-target-date').textContent = `考试时间：${formatDate(new Date(targetDate))}`;
+            
+            document.querySelector('.input-section').style.display = 'none';
+            document.getElementById('countdown-section').classList.add('active');
+            
+            updateCountdown();
+            countdownInterval = setInterval(updateCountdown, 1000);
+        }
+
+        function updateCountdown() {
+            const now = new Date().getTime();
+            const distance = targetDate - now;
+            
+            if (distance <= 0) {
+                clearInterval(countdownInterval);
+                document.getElementById('days').textContent = '00';
+                document.getElementById('hours').textContent = '00';
+                document.getElementById('minutes').textContent = '00';
+                document.getElementById('seconds').textContent = '00';
+                return;
+            }
+
+            const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+
+            document.getElementById('days').textContent = padZero(days);
+            document.getElementById('hours').textContent = padZero(hours);
+            document.getElementById('minutes').textContent = padZero(minutes);
+            document.getElementById('seconds').textContent = padZero(seconds);
+
+            const elapsed = totalDuration - distance;
+            const progressPercent = (elapsed / totalDuration) * 100;
+            document.getElementById('progress-fill').style.width = `${progressPercent}%`;
+            
+            const remainingPercent = (distance / totalDuration) * 100;
+            document.getElementById('progress-text').textContent = `已过去 ${progressPercent.toFixed(1)}%，剩余 ${remainingPercent.toFixed(1)}%`;
+
+            const timeBlocks = document.querySelectorAll('.time-value');
+            const progressFill = document.getElementById('progress-fill');
+            
+            timeBlocks.forEach(block => {
+                block.classList.remove('warning', 'danger');
+            });
+            progressFill.classList.remove('warning', 'danger');
+
+            if (remainingPercent <= 10) {
+                timeBlocks.forEach(block => block.classList.add('danger'));
+                progressFill.classList.add('danger');
+            } else if (remainingPercent <= 30) {
+                timeBlocks.forEach(block => block.classList.add('warning'));
+                progressFill.classList.add('warning');
+            }
+        }
+
+        function resetCountdown() {
+            clearInterval(countdownInterval);
+            document.querySelector('.input-section').style.display = 'block';
+            document.getElementById('countdown-section').classList.remove('active');
+            document.getElementById('exam-name').value = '';
+            document.getElementById('exam-date').value = '';
+            
+            document.getElementById('days').textContent = '00';
+            document.getElementById('hours').textContent = '00';
+            document.getElementById('minutes').textContent = '00';
+            document.getElementById('seconds').textContent = '00';
+            document.getElementById('progress-fill').style.width = '0%';
+        }
+
+        function padZero(num) {
+            return num.toString().padStart(2, '0');
+        }
+
+        function formatDate(date) {
+            const year = date.getFullYear();
+            const month = padZero(date.getMonth() + 1);
+            const day = padZero(date.getDate());
+            const hours = padZero(date.getHours());
+            const minutes = padZero(date.getMinutes());
+            return `${year}年${month}月${day}日 ${hours}:${minutes}`;
+        }
+    </script>
+</body>
+</html>
